@@ -1,5 +1,11 @@
 # memo-app
 
+[![License: MIT](https://img.shields.io/github/license/ftsujikawa/memo-app)](LICENSE)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Vitest](https://img.shields.io/badge/tested_with-Vitest-6E9F18?logo=vitest&logoColor=white)
+![Oxlint](https://img.shields.io/badge/linted_with-Oxlint-32F3E9)
+
 React 19 + Vite 8 で作るシンプルなメモアプリ。
 
 ![メモアプリのスクリーンショット](docs/images/screenshot.png)
