@@ -1,5 +1,6 @@
 # memo-app
 
+[![CI](https://github.com/ftsujikawa/memo-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ftsujikawa/memo-app/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/ftsujikawa/memo-app)](LICENSE)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
