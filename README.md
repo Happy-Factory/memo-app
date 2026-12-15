@@ -2,6 +2,8 @@
 
 React 19 + Vite 8 で作るシンプルなメモアプリ。
 
+![メモアプリのスクリーンショット](docs/images/screenshot.png)
+
 ## 機能
 
 - メモの追加・編集・削除
