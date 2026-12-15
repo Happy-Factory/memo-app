@@ -54,3 +54,7 @@ memo-app/
 │   └── index.css        # スタイル
 └── tests/               # テスト（Vitest）
 ```
+
+## ライセンス
+
+[MIT License](LICENSE)
