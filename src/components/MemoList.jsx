@@ -1,6 +1,11 @@
 import MemoItem from './MemoItem.jsx'
 
-function MemoList({ memos, emptyMessage = 'メモはまだありません', onUpdate, onDelete }) {
+function MemoList({
+  memos = [],
+  emptyMessage = 'メモはまだありません',
+  onUpdate = () => {},
+  onDelete = () => {},
+}) {
   if (memos.length === 0) {
     return <p className="memo-empty">{emptyMessage}</p>
   }

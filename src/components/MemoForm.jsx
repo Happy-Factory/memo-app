@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CATEGORIES, DEFAULT_CATEGORY } from '../categories.js'
 
-function MemoForm({ onAdd }) {
+function MemoForm({ onAdd = () => {} }) {
   const [text, setText] = useState('')
   // 追加後もリセットしない：同じカテゴリのメモを続けて書くことが多いため
   const [category, setCategory] = useState(DEFAULT_CATEGORY)
