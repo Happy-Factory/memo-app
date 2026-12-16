@@ -1,26 +1,59 @@
 # memo-app
 
 ## 概要
-社内メモ管理アプリ。メモの追加・編集・削除・カテゴリ分類ができる。
-データはlocalStorageに保存される。
+社内メモ管理アプリ。メモの追加・編集・削除・カテゴリ分類（仕事／個人／アイデア）と絞り込みができる。
+データはlocalStorage（キー `memo-app:memos`）に保存される。
+
 ## 技術スタック
 - React 19（UIライブラリ）
-- JavaScript
-- Vite 7（ビルドツール）
-- ESLint 9（静的解析）
+- JavaScript（`.jsx`。TypeScriptは不使用。`@types/react` はエディタ補完用のみ）
+- Vite 8（ビルドツール）
+- Oxlint（静的解析。設定は `.oxlintrc.json`）
+- Vitest + React Testing Library + jsdom（テスト）
 - localStorage（データ永続化）
 
 ## ディレクトリ構造
+```
 src/
-├── App.jsx　　　　# メインのアプリケーションコンポーネント
-├── main.jsx　　　 # エントリーポイント
-└── index.css　　　# グローバルスタイル
+├── App.jsx              # メインのアプリケーションコンポーネント（状態を一元管理）
+├── main.jsx             # エントリーポイント
+├── index.css            # グローバルスタイル
+├── categories.js        # カテゴリ定義（id と表示名）
+├── components/          # 表示用コンポーネント
+│   ├── CategoryFilter.jsx
+│   ├── MemoForm.jsx
+│   ├── MemoItem.jsx
+│   └── MemoList.jsx
+├── services/
+│   └── memoStorage.js   # localStorage への読み書き（loadMemos / saveMemos）
+└── utils/
+    └── formatDateTime.js
+tests/                   # テストは src/ ではなくここに置く
+├── setup.js             # 初期化（毎回 localStorage.clear()）
+├── App.test.jsx
+├── services/
+└── utils/
+```
 
 ## 開発コマンド
 - `npm run dev` - 開発サーバー起動
 - `npm run build` - 本番ビルド
 - `npm run preview` - ビルド結果のプレビュー
-- `npm run lint` - ESLintチェック
+- `npm run lint` - Oxlintチェック
+- `npm test` - テストを1回実行
+- `npm run test:watch` - テストをウォッチモードで実行
+- `npx vitest run tests/App.test.jsx` - 単一ファイルのテスト
+
+## 設計
+- 状態は `App` が `memos: { id, text, category, createdAt: Date }[]`（新しい順）と絞り込み `filter` として持つ。表示用の配列は `memos` から毎回導出する
+- 更新は `App` の `addMemo` / `updateMemo` / `deleteMemo` に集約する。子コンポーネントはコールバック（`onAdd` / `onUpdate` / `onDelete`）を呼ぶだけ
+- 編集しても `createdAt` は更新しない
+- `storage` は `App` の props や `loadMemos` / `saveMemos` の引数で差し替えられる（テスト用）
+- 起動直後は保存しない（壊れたデータを読んで空になったとき、元データを空で上書きしないため）
+
+## テストの注意
+- Vitest の `globals` は無効なので、`describe` / `it` / `expect` / `vi` は `vitest` から import する
+- 日時に依存するテストでは `vi.useFakeTimers({ toFake: ['Date'] })` で Date だけを固定する（タイマーまで偽装すると user-event の待機が止まる）
 
 ## コーディング規約
 @docs/coding-style.md
