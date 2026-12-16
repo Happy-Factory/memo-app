@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { getCategoryLabel } from '../categories.js'
 import { formatDateTime } from '../utils/formatDateTime.js'
 
-function MemoItem({ memo, onUpdate, onDelete }) {
+// memo は表示に必須のデータなのでデフォルト値を設けない（空の値で描画すると不具合が隠れるため）
+function MemoItem({ memo, onUpdate = () => {}, onDelete = () => {} }) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(memo.text)
 
