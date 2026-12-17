@@ -21,15 +21,18 @@ src/
 ├── categories.js        # カテゴリ定義（id と表示名）
 ├── components/          # 表示用コンポーネント
 │   ├── CategoryFilter.jsx
+│   ├── HighlightedText.jsx  # 検索キーワードに一致する箇所を <mark> で表示
 │   ├── MemoForm.jsx
 │   ├── MemoItem.jsx
 │   ├── MemoList.jsx
-│   └── SearchBar.jsx
+│   ├── SearchBar.jsx
+│   └── SearchIcon.jsx   # 検索欄の虫眼鏡アイコン（aria-hidden）
 ├── services/
 │   └── memoStorage.js   # localStorage への読み書き（loadMemos / saveMemos）
 └── utils/
     ├── createId.js
     ├── filterMemos.js   # カテゴリ＋キーワードでの絞り込み（純粋関数）
+    ├── searchText.js    # キーワードの一致判定（絞り込みとハイライトで共通）
     └── formatDateTime.js
 tests/                   # テストは src/ ではなくここに置く
 ├── setup.js             # 初期化（毎回 localStorage.clear()）
@@ -49,6 +52,7 @@ tests/                   # テストは src/ ではなくここに置く
 
 ## 設計
 - 状態は `App` が `memos: { id, text, category, createdAt: Date }[]`（新しい順）と絞り込み中のカテゴリ `selectedCategory`（すべては `FILTER_ALL`）、検索キーワード `searchKeyword`、保存失敗フラグ `hasSaveFailed` として持つ。表示用の配列は `filterMemos(memos, { category, keyword })` で毎回導出する（カテゴリとキーワードは AND、キーワードは空白区切りの AND・全角半角／大小文字を区別しない）
+- キーワードの一致判定は `utils/searchText.js` に集約し、絞り込み（`filterMemos`）とハイライト（`HighlightedText`）で同じ基準を使う。1文字ずつ NFKD 正規化して元の位置に戻せるようにし、濁点・半濁点の有無は区別する
 - 更新は `App` の `addMemo` / `updateMemo` / `deleteMemo` に集約する。子コンポーネントはコールバック（`onAdd` / `onUpdate` / `onDelete`）を呼ぶだけ
 - 編集しても `createdAt` は更新しない
 - `storage` は `App` の props や `loadMemos` / `saveMemos` の引数で差し替えられる（テスト用）

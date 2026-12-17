@@ -376,6 +376,49 @@ describe('キーワード検索', () => {
     expect(screen.getByText('「存在しない」に一致するメモはありません')).toBeInTheDocument()
   })
 
+  it('検索欄の左に虫眼鏡アイコンがあり、読み上げの対象にはならない', () => {
+    render(<App />)
+
+    const searchRegion = screen.getByRole('search')
+    const icon = searchRegion.querySelector('svg')
+    expect(icon).not.toBeNull()
+    expect(icon).toHaveAttribute('aria-hidden', 'true')
+    expect(searchBox()).toHaveAccessibleName('メモを検索')
+  })
+
+  it('検索結果のメモで、キーワードに一致する箇所がハイライトされる', async () => {
+    const user = await setup()
+
+    await user.type(searchBox(), '会')
+
+    const items = screen.getAllByRole('listitem')
+    for (const item of items) {
+      const marks = [...item.querySelectorAll('mark')].map((mark) => mark.textContent)
+      expect(marks.length).toBeGreaterThan(0)
+      expect(marks.every((text) => text === '会')).toBe(true)
+    }
+    expect(items[2]).toHaveTextContent('会議の資料を作る')
+  })
+
+  it('キーワードを消すとハイライトも消える', async () => {
+    const user = await setup()
+    await user.type(searchBox(), '会')
+
+    await user.clear(searchBox())
+
+    expect(screen.getByRole('list').querySelector('mark')).toBeNull()
+  })
+
+  it('編集欄にはハイライトを持ち込まず、元の文字列を編集できる', async () => {
+    const user = await setup()
+    await user.type(searchBox(), '資料')
+    const [item] = screen.getAllByRole('listitem')
+
+    await user.click(within(item).getByRole('button', { name: '編集' }))
+
+    expect(within(item).getByRole('textbox', { name: 'メモを編集' })).toHaveValue('会議の資料を作る')
+  })
+
   it('検索中に追加したメモも、キーワードに一致すれば表示される', async () => {
     const user = await setup()
     await user.type(searchBox(), '牛乳')

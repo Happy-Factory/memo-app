@@ -203,12 +203,29 @@ body {
 }
 
 .memo-search {
+  position: relative;
   margin-bottom: 12px;
+}
+
+/* 入力欄の左端に重ねる。クリックは入力欄に通す */
+.memo-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 18px;
+  height: 18px;
+  color: #888;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.memo-search:focus-within .memo-search-icon {
+  color: #2f6fde;
 }
 
 .memo-search input {
   width: 100%;
-  padding: 8px 12px;
+  padding: 8px 12px 8px 38px;
   font-size: 1rem;
   border: 1px solid #ccc;
   border-radius: 6px;
@@ -217,4 +234,12 @@ body {
 .memo-search input:focus {
   border-color: #2f6fde;
   outline: 2px solid rgb(47 111 222 / 25%);
+}
+
+/* 検索キーワードに一致した箇所。文字色は本文のまま、背景だけで目立たせる */
+.memo-highlight {
+  padding: 0 1px;
+  color: inherit;
+  background: #ffe58a;
+  border-radius: 2px;
 }

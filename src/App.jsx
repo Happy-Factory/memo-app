@@ -66,6 +66,7 @@ function App({ storage = globalThis.localStorage }) {
       <MemoList
         memos={visibleMemos}
         emptyMessage={emptyMessage}
+        searchKeyword={searchKeyword}
         onUpdate={updateMemo}
         onDelete={deleteMemo}
       />

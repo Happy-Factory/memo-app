@@ -46,6 +46,16 @@ describe('filterMemos', () => {
     expect(ids(filterMemos(memos, { category: FILTER_ALL, keyword: '企画 牛乳' }))).toEqual([])
   })
 
+  it('半角カナの濁点付き文字も全角の文字と一致させ、濁点の有無は区別する', () => {
+    const kana = [
+      { id: 'a', text: 'ｶﾞｲﾄﾞを読む', category: 'work', createdAt },
+      { id: 'b', text: 'ばなな', category: 'work', createdAt },
+    ]
+
+    expect(ids(filterMemos(kana, { category: FILTER_ALL, keyword: 'ガイド' }))).toEqual(['a'])
+    expect(ids(filterMemos(kana, { category: FILTER_ALL, keyword: 'は' }))).toEqual([])
+  })
+
   it('元の配列を変更しない', () => {
     const copy = [...memos]
 

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { getCategoryLabel } from '../categories.js'
 import { formatDateTime } from '../utils/formatDateTime.js'
+import HighlightedText from './HighlightedText.jsx'
 
 // memo は表示に必須のデータなのでデフォルト値を設けない（空の値で描画すると不具合が隠れるため）
-function MemoItem({ memo, onUpdate = () => {}, onDelete = () => {} }) {
+// searchKeyword は一致箇所のハイライト用（表示だけに使い、編集欄には持ち込まない）
+function MemoItem({ memo, searchKeyword = '', onUpdate = () => {}, onDelete = () => {} }) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(memo.text)
 
@@ -43,7 +45,9 @@ function MemoItem({ memo, onUpdate = () => {}, onDelete = () => {} }) {
         </form>
       ) : (
         <>
-          <p className="memo-text">{memo.text}</p>
+          <p className="memo-text">
+            <HighlightedText text={memo.text} keyword={searchKeyword} />
+          </p>
           <div className="memo-footer">
             <div className="memo-meta">
               <span className={`memo-category memo-category-${memo.category}`}>
