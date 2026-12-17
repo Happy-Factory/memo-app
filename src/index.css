@@ -94,23 +94,23 @@ body {
   cursor: pointer;
 }
 
-.memo-actions button.secondary {
+.memo-actions button.button-secondary {
   color: #333;
   background: #fff;
   border-color: #ccc;
 }
 
-.memo-actions button.secondary:hover {
+.memo-actions button.button-secondary:hover {
   background: #f0f0f0;
 }
 
-.memo-actions button.danger {
+.memo-actions button.button-danger {
   color: #c62828;
   background: #fff;
   border-color: #e3b4b4;
 }
 
-.memo-actions button.danger:hover {
+.memo-actions button.button-danger:hover {
   background: #fdecec;
 }
 
@@ -160,7 +160,7 @@ body {
   background: #f0f0f0;
 }
 
-.memo-filter button.active {
+.memo-filter button.is-active {
   color: #fff;
   background: #2f6fde;
   border-color: #2f6fde;

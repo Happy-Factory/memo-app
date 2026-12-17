@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BACKUP_KEY, STORAGE_KEY, loadMemos, saveMemos } from '../../src/services/memoStorage.js'
+import { BACKUP_KEY, STORAGE_KEY, getDefaultStorage, loadMemos, saveMemos } from '../../src/services/memoStorage.js'
 
 // Storage と同じ getItem / setItem を持つ最小のフェイク
 function createFakeStorage(initial = {}) {
@@ -92,6 +92,39 @@ describe('memoStorage', () => {
 
     expect(saveMemos([memo], createFakeStorage())).toBe(true)
     expect(saveMemos([memo], failing)).toBe(false)
+  })
+})
+
+describe('memoStorage の id 重複とストレージが使えない環境', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('同じ id のメモは最初の1件だけを読み込み、元データを退避する', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const valid = { ...memo, createdAt: memo.createdAt.toISOString() }
+    const raw = JSON.stringify([valid, { ...valid, text: '重複' }])
+    const storage = createFakeStorage({ [STORAGE_KEY]: raw })
+
+    expect(loadMemos(storage)).toEqual([memo])
+    expect(storage.getItem(BACKUP_KEY)).toBe(raw)
+  })
+
+  it('getDefaultStorage は localStorage を参照しただけで例外になる環境では null を返す', () => {
+    const blocked = {
+      get localStorage() {
+        throw new DOMException('denied', 'SecurityError')
+      },
+    }
+
+    expect(getDefaultStorage(blocked)).toBeNull()
+    expect(getDefaultStorage({})).toBeNull()
+    expect(getDefaultStorage({ localStorage: createFakeStorage() })).not.toBeNull()
+  })
+
+  it('storage が null なら、読み込みは空配列・保存は false を返し、例外を投げない', () => {
+    expect(loadMemos(null)).toEqual([])
+    expect(saveMemos([memo], null)).toBe(false)
   })
 })
 

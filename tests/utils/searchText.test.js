@@ -14,6 +14,12 @@ describe('toSearchTerms', () => {
     expect(toSearchTerms('')).toEqual([])
     expect(toSearchTerms(' 　 ')).toEqual([])
   })
+
+  it('濁点・半濁点だけのキーワードは無視する（濁点付きの文字すべてに一致させない）', () => {
+    expect(toSearchTerms('ﾞ')).toEqual([])
+    expect(toSearchTerms('ﾟ 会議')).toHaveLength(1)
+    expect(findMatches('ガイド', toSearchTerms('ﾞ'))).toEqual([])
+  })
 })
 
 describe('findMatches', () => {
@@ -55,6 +61,22 @@ describe('findMatches', () => {
 
   it('キーワードが無ければ空配列', () => {
     expect(findMatches('会議の資料', [])).toEqual([])
+  })
+
+  it('ハングルは音節単位で比べる（「하」で「한」に一致させない）', () => {
+    expect(matchedTexts('한국어 공부', '하')).toEqual([])
+    expect(matchedTexts('한국어 공부', '한국')).toEqual(['한국'])
+  })
+
+  it('離れた一致が大量にあっても、一致数に比例する時間で処理できる', () => {
+    const text = 'ab'.repeat(40000)
+
+    const startedAt = performance.now()
+    const ranges = findMatches(text, toSearchTerms('a'))
+    const elapsed = performance.now() - startedAt
+
+    expect(ranges).toHaveLength(40000)
+    expect(elapsed).toBeLessThan(500)
   })
 
   it('一致しなければ空配列', () => {

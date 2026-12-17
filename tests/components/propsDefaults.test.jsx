@@ -31,6 +31,13 @@ describe('props を省略したときの振る舞い', () => {
     expect(screen.getByRole('button', { name: 'すべて' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('CategoryFilter は value で選択中のカテゴリを受け取る', () => {
+    render(<CategoryFilter value="work" />)
+
+    expect(screen.getByRole('button', { name: '仕事' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'すべて' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('CategoryFilter は onChange を省略してもクリックでエラーにならない', async () => {
     const user = userEvent.setup()
     render(<CategoryFilter />)

@@ -33,6 +33,13 @@ describe('HighlightedText', () => {
     expect(marks(blank)).toEqual([])
   })
 
+  it('一致しない部分は余計な要素で包まない', () => {
+    const { container } = render(<HighlightedText text="会議の資料を作る" keyword="資料" />)
+
+    expect(container.querySelectorAll('span')).toHaveLength(0)
+    expect(container.childNodes).toHaveLength(3)
+  })
+
   it('HTML として解釈せず、文字列のまま表示する', () => {
     const { container } = render(<HighlightedText text="<b>太字</b>" keyword="太字" />)
 
