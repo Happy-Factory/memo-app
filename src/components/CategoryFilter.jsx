@@ -1,8 +1,8 @@
-import { ALL_CATEGORIES, CATEGORIES } from '../categories.js'
+import { CATEGORIES, FILTER_ALL } from '../categories.js'
 
-const OPTIONS = [{ id: ALL_CATEGORIES, label: 'すべて' }, ...CATEGORIES]
+const OPTIONS = [{ id: FILTER_ALL, label: 'すべて' }, ...CATEGORIES]
 
-function CategoryFilter({ selected = ALL_CATEGORIES, onChange = () => {} }) {
+function CategoryFilter({ selected = FILTER_ALL, onChange = () => {} }) {
   return (
     <div className="memo-filter" role="group" aria-label="カテゴリで絞り込み">
       {OPTIONS.map(({ id, label }) => (

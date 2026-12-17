@@ -375,6 +375,22 @@ describe('ローカルストレージへの保存', () => {
     vi.restoreAllMocks()
   })
 
+  it('一部のメモが不正でも、操作後にバックアップから元データを取り出せる', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const raw = JSON.stringify([
+      { id: 'a1', text: '残るメモ', category: 'work', createdAt: '2026-12-01T00:00:00.000Z' },
+      { id: 'b2', text: '壊れたメモ', category: 'unknown', createdAt: '2026-12-01T00:00:00.000Z' },
+    ])
+    localStorage.setItem('memo-app:memos', raw)
+    const user = userEvent.setup()
+    render(<App />)
+
+    await addMemos(user, ['新しいメモ'])
+
+    expect(localStorage.getItem('memo-app:memos:backup')).toBe(raw)
+    vi.restoreAllMocks()
+  })
+
   it('開き直しても新しい順が保たれる', async () => {
     const user = userEvent.setup()
     const { unmount } = render(<App />)
@@ -385,5 +401,62 @@ describe('ローカルストレージへの保存', () => {
     const items = screen.getAllByRole('listitem')
     expect(items[0]).toHaveTextContent('2つ目')
     expect(items[1]).toHaveTextContent('1つ目')
+  })
+})
+
+describe('保存失敗の通知', () => {
+  // setItem の成否を切り替えられるフェイク
+  function createSwitchableStorage() {
+    const data = new Map()
+    const storage = {
+      shouldFail: false,
+      getItem: (key) => (data.has(key) ? data.get(key) : null),
+      setItem: (key, value) => {
+        if (storage.shouldFail) throw new DOMException('quota exceeded', 'QuotaExceededError')
+        data.set(key, String(value))
+      },
+    }
+    return storage
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('最初は警告が出ていない', () => {
+    render(<App storage={createSwitchableStorage()} />)
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('保存に失敗すると警告が表示され、次に成功すると消える', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const storage = createSwitchableStorage()
+    const user = userEvent.setup()
+    render(<App storage={storage} />)
+
+    storage.shouldFail = true
+    await addMemos(user, ['1つ目'])
+    expect(screen.getByRole('alert')).toHaveTextContent('保存できませんでした')
+
+    storage.shouldFail = false
+    await addMemos(user, ['2つ目'])
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('HTTP 配信など crypto.randomUUID が使えない環境', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('メモを追加できる', async () => {
+    vi.stubGlobal('crypto', {})
+    const user = userEvent.setup()
+    render(<App />)
+
+    await addMemos(user, ['1つ目', '2つ目'])
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
   })
 })
