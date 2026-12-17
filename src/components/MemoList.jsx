@@ -3,6 +3,7 @@ import MemoItem from './MemoItem.jsx'
 function MemoList({
   memos = [],
   emptyMessage = 'メモはまだありません',
+  searchKeyword = '',
   onUpdate = () => {},
   onDelete = () => {},
 }) {
@@ -13,7 +14,13 @@ function MemoList({
   return (
     <ul className="memo-list">
       {memos.map((memo) => (
-        <MemoItem key={memo.id} memo={memo} onUpdate={onUpdate} onDelete={onDelete} />
+        <MemoItem
+          key={memo.id}
+          memo={memo}
+          searchKeyword={searchKeyword}
+          onUpdate={onUpdate}
+          onDelete={onDelete}
+        />
       ))}
     </ul>
   )
