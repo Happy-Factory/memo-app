@@ -7,7 +7,7 @@ argument-hint: 対象パス
 # コードレビュー
 
 $ARGUMENTS配下のコードを以下の4つの観点でレビューしてください。
-プロジェクトのコーディング規約は[coding-rules.md](references/coding-rules.md)を参照してください。
+プロジェクトのコーディング規約は[docs/coding-style.md](../../../docs/coding-style.md)を参照してください。
 
 ## レビュー観点
 
