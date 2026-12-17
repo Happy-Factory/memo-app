@@ -308,6 +308,84 @@ describe('カテゴリでの絞り込み', () => {
   })
 })
 
+describe('キーワード検索', () => {
+  const searchBox = () => screen.getByRole('searchbox', { name: 'メモを検索' })
+  const filterButton = (name) =>
+    within(screen.getByRole('group', { name: 'カテゴリで絞り込み' })).getByRole('button', { name })
+
+  async function setup() {
+    const user = userEvent.setup()
+    render(<App />)
+    await addMemoWithCategory(user, '会議の資料を作る', '仕事')
+    await addMemoWithCategory(user, '牛乳を買う', '個人')
+    await addMemoWithCategory(user, '勉強会に参加', '仕事')
+    await addMemoWithCategory(user, '会社のロゴ案', 'アイデア')
+    return user
+  }
+
+  it('検索欄がメモ一覧の上に表示され、最初は空', () => {
+    render(<App />)
+
+    expect(searchBox()).toHaveValue('')
+    expect(
+      searchBox().compareDocumentPosition(screen.getByText('メモはまだありません')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('キーワードを入力すると内容に含むメモだけが新しい順で表示される', async () => {
+    const user = await setup()
+
+    await user.type(searchBox(), '会')
+
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+    expect(items[0]).toHaveTextContent('会社のロゴ案')
+    expect(items[1]).toHaveTextContent('勉強会に参加')
+    expect(items[2]).toHaveTextContent('会議の資料を作る')
+  })
+
+  it('カテゴリフィルタと併用すると、両方に一致するメモだけが表示される', async () => {
+    const user = await setup()
+
+    await user.type(searchBox(), '会')
+    await user.click(filterButton('仕事'))
+
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('勉強会に参加')
+    expect(items[1]).toHaveTextContent('会議の資料を作る')
+  })
+
+  it('キーワードを消すとカテゴリだけの絞り込みに戻る', async () => {
+    const user = await setup()
+    await user.click(filterButton('仕事'))
+    await user.type(searchBox(), '資料')
+
+    await user.clear(searchBox())
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('一致するメモが無いときは、キーワードを含む専用の空表示になる', async () => {
+    const user = await setup()
+
+    await user.type(searchBox(), '存在しない')
+
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+    expect(screen.getByText('「存在しない」に一致するメモはありません')).toBeInTheDocument()
+  })
+
+  it('検索中に追加したメモも、キーワードに一致すれば表示される', async () => {
+    const user = await setup()
+    await user.type(searchBox(), '牛乳')
+
+    await addMemos(user, ['牛乳をもう一本'])
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+})
+
 describe('ローカルストレージへの保存', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })

@@ -1,7 +1,7 @@
 # memo-app
 
 ## 概要
-社内メモ管理アプリ。メモの追加・編集・削除・カテゴリ分類（仕事／個人／アイデア）と絞り込みができる。
+社内メモ管理アプリ。メモの追加・編集・削除・カテゴリ分類（仕事／個人／アイデア）と、カテゴリ・キーワードでの絞り込みができる。
 データはlocalStorage（キー `memo-app:memos`）に保存される。
 
 ## 技術スタック
@@ -23,11 +23,13 @@ src/
 │   ├── CategoryFilter.jsx
 │   ├── MemoForm.jsx
 │   ├── MemoItem.jsx
-│   └── MemoList.jsx
+│   ├── MemoList.jsx
+│   └── SearchBar.jsx
 ├── services/
 │   └── memoStorage.js   # localStorage への読み書き（loadMemos / saveMemos）
 └── utils/
     ├── createId.js
+    ├── filterMemos.js   # カテゴリ＋キーワードでの絞り込み（純粋関数）
     └── formatDateTime.js
 tests/                   # テストは src/ ではなくここに置く
 ├── setup.js             # 初期化（毎回 localStorage.clear()）
@@ -46,7 +48,7 @@ tests/                   # テストは src/ ではなくここに置く
 - `npx vitest run tests/App.test.jsx` - 単一ファイルのテスト
 
 ## 設計
-- 状態は `App` が `memos: { id, text, category, createdAt: Date }[]`（新しい順）と絞り込み中のカテゴリ `selectedCategory`（すべては `FILTER_ALL`）、保存失敗フラグ `hasSaveFailed` として持つ。表示用の配列は `memos` から毎回導出する
+- 状態は `App` が `memos: { id, text, category, createdAt: Date }[]`（新しい順）と絞り込み中のカテゴリ `selectedCategory`（すべては `FILTER_ALL`）、検索キーワード `searchKeyword`、保存失敗フラグ `hasSaveFailed` として持つ。表示用の配列は `filterMemos(memos, { category, keyword })` で毎回導出する（カテゴリとキーワードは AND、キーワードは空白区切りの AND・全角半角／大小文字を区別しない）
 - 更新は `App` の `addMemo` / `updateMemo` / `deleteMemo` に集約する。子コンポーネントはコールバック（`onAdd` / `onUpdate` / `onDelete`）を呼ぶだけ
 - 編集しても `createdAt` は更新しない
 - `storage` は `App` の props や `loadMemos` / `saveMemos` の引数で差し替えられる（テスト用）

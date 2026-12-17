@@ -201,3 +201,20 @@ body {
   border: 1px solid #f5c2bc;
   border-radius: 6px;
 }
+
+.memo-search {
+  margin-bottom: 12px;
+}
+
+.memo-search input {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.memo-search input:focus {
+  border-color: #2f6fde;
+  outline: 2px solid rgb(47 111 222 / 25%);
+}
