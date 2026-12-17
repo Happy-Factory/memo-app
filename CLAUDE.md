@@ -52,11 +52,14 @@ tests/                   # テストは src/ ではなくここに置く
 
 ## 設計
 - 状態は `App` が `memos: { id, text, category, createdAt: Date }[]`（新しい順）と絞り込み中のカテゴリ `selectedCategory`（すべては `FILTER_ALL`）、検索キーワード `searchKeyword`、保存失敗フラグ `hasSaveFailed` として持つ。表示用の配列は `filterMemos(memos, { category, keyword })` で毎回導出する（カテゴリとキーワードは AND、キーワードは空白区切りの AND・全角半角／大小文字を区別しない）
-- キーワードの一致判定は `utils/searchText.js` に集約し、絞り込み（`filterMemos`）とハイライト（`HighlightedText`）で同じ基準を使う。1文字ずつ NFKD 正規化して元の位置に戻せるようにし、濁点・半濁点の有無は区別する
-- 更新は `App` の `addMemo` / `updateMemo` / `deleteMemo` に集約する。子コンポーネントはコールバック（`onAdd` / `onUpdate` / `onDelete`）を呼ぶだけ
+- キーワードの一致判定は `utils/searchText.js` に集約し、絞り込み（`filterMemos`）とハイライト（`HighlightedText`）で同じ基準を使う。1文字ずつ NFKD 正規化して元の位置に戻せるようにし、濁点・半濁点の有無は区別する（ハングル音節は分解しない。濁点だけのキーワードは無視する）
+- 編集中のメモ（`editingIds`）と編集を終えた直後のメモ（`pinnedIds`）は、絞り込み条件に一致しなくても表示し続ける。`pinnedIds` は検索キーワードかカテゴリを変えたときに解除する
+- 更新は `App` の `addMemo` / `updateMemo` / `deleteMemo` に集約する。子コンポーネントはコールバック（`onAdd` / `onUpdate` / `onDelete` / `onEditingChange`）を呼ぶだけ
+- 値を親が持つ入力部品の props は `value` / `onChange` にそろえる（`SearchBar` / `CategoryFilter`）
 - 編集しても `createdAt` は更新しない
-- `storage` は `App` の props や `loadMemos` / `saveMemos` の引数で差し替えられる（テスト用）
-- 起動直後は保存しない（壊れたデータを読んで空になったとき、元データを空で上書きしないため）
+- `storage` は `App` の props や `loadMemos` / `saveMemos` の引数で差し替えられる（テスト用）。既定値は `getDefaultStorage()` で、localStorage が使えない環境では `null`（読み込みは空、保存は失敗扱い）
+- ストレージと同じ内容（`storedMemosRef`）は保存しない。起動直後（壊れたデータを読んで空になったとき、元データを空で上書きしないため）と、別のタブの変更を `storage` イベントで取り込んだ直後（書き戻さないため）が該当する
+- `loadMemos` は同じ id のメモを最初の1件だけ残す（重複分は読み飛ばしとして扱い、元データを退避する）
 - 読めなかった保存データは `loadMemos` が元の文字列のまま `memo-app:memos:backup` に退避する（操作後に上書きされても手で復旧できるように）
 - `saveMemos` は成否を boolean で返し、失敗時は `App` が `role="alert"` で警告を出す
 - ID は `utils/createId.js` で作る（HTTP 配信では `crypto.randomUUID` が使えないため）

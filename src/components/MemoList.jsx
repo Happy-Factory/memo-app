@@ -6,6 +6,7 @@ function MemoList({
   searchKeyword = '',
   onUpdate = () => {},
   onDelete = () => {},
+  onEditingChange = () => {},
 }) {
   if (memos.length === 0) {
     return <p className="memo-empty">{emptyMessage}</p>
@@ -20,6 +21,7 @@ function MemoList({
           searchKeyword={searchKeyword}
           onUpdate={onUpdate}
           onDelete={onDelete}
+          onEditingChange={onEditingChange}
         />
       ))}
     </ul>

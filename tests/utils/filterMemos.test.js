@@ -56,6 +56,16 @@ describe('filterMemos', () => {
     expect(ids(filterMemos(kana, { category: FILTER_ALL, keyword: 'は' }))).toEqual([])
   })
 
+  it('pinnedIds のメモは、条件に一致しなくても元の並び順のまま残す', () => {
+    const result = filterMemos(memos, { category: 'work', keyword: '会議', pinnedIds: ['2', '3'] })
+
+    expect(ids(result)).toEqual(['1', '2', '3'])
+  })
+
+  it('pinnedIds があっても、絞り込み条件が無ければ全件をそのまま返す', () => {
+    expect(filterMemos(memos, { category: FILTER_ALL, keyword: '', pinnedIds: ['1'] })).toBe(memos)
+  })
+
   it('元の配列を変更しない', () => {
     const copy = [...memos]
 

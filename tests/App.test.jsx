@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App.jsx'
@@ -156,6 +156,19 @@ describe('メモの編集', () => {
 
     expect(screen.getByRole('listitem')).toHaveTextContent('牛乳を買う')
     expect(within(item).queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('編集欄で Esc キーを押すとキャンセルされ、元の内容に戻る', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const [item] = await addMemos(user, ['牛乳を買う'])
+
+    await user.click(within(item).getByRole('button', { name: '編集' }))
+    await user.type(within(item).getByRole('textbox', { name: 'メモを編集' }), '（追記）{Escape}')
+
+    expect(within(item).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('listitem')).toHaveTextContent('牛乳を買う')
+    expect(screen.getByRole('listitem')).not.toHaveTextContent('追記')
   })
 
   it('空白だけの内容では保存されず、編集を続けられる', async () => {
@@ -419,6 +432,36 @@ describe('キーワード検索', () => {
     expect(within(item).getByRole('textbox', { name: 'メモを編集' })).toHaveValue('会議の資料を作る')
   })
 
+  it('編集中に検索条件を変えて一致しなくなっても、編集欄と書きかけの内容が残る', async () => {
+    const user = await setup()
+    const [item] = screen.getAllByRole('listitem')
+    await user.click(within(item).getByRole('button', { name: '編集' }))
+    await user.type(within(item).getByRole('textbox', { name: 'メモを編集' }), '（書きかけ）')
+
+    await user.type(searchBox(), '牛乳')
+
+    expect(screen.getByRole('textbox', { name: 'メモを編集' })).toHaveValue('会社のロゴ案（書きかけ）')
+  })
+
+  it('保存して一致しなくなったメモは、検索条件を変えるまで表示され続ける', async () => {
+    const user = await setup()
+    await user.type(searchBox(), '会')
+    const [item] = screen.getAllByRole('listitem')
+
+    await user.click(within(item).getByRole('button', { name: '編集' }))
+    const editInput = within(item).getByRole('textbox', { name: 'メモを編集' })
+    await user.clear(editInput)
+    await user.type(editInput, 'ロゴ案{Enter}')
+
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('ロゴ案')
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+
+    await user.type(searchBox(), '議')
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByRole('listitem')).toHaveTextContent('会議の資料を作る')
+  })
+
   it('検索中に追加したメモも、キーワードに一致すれば表示される', async () => {
     const user = await setup()
     await user.type(searchBox(), '牛乳')
@@ -563,6 +606,79 @@ describe('保存失敗の通知', () => {
     storage.shouldFail = false
     await addMemos(user, ['2つ目'])
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('別のタブでの変更', () => {
+  const storedMemo = (text) => ({
+    id: text,
+    text,
+    category: 'work',
+    createdAt: '2026-12-01T00:00:00.000Z',
+  })
+
+  // 別のタブが localStorage を書き換えたときに届く storage イベントを再現する
+  function changeInOtherTab(memos) {
+    const newValue = JSON.stringify(memos)
+    localStorage.setItem('memo-app:memos', newValue)
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'memo-app:memos', newValue, storageArea: localStorage }),
+      )
+    })
+    return newValue
+  }
+
+  it('別のタブで保存された内容に一覧が更新され、それを上書きし直さない', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await addMemos(user, ['このタブのメモ'])
+
+    const otherTabValue = changeInOtherTab([storedMemo('別タブのメモ'), storedMemo('このタブのメモ')])
+
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('別タブのメモ')
+    expect(localStorage.getItem('memo-app:memos')).toBe(otherTabValue)
+  })
+
+  it('別のタブの変更を取り込んだあとの操作は、その内容を引き継いで保存する', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    changeInOtherTab([storedMemo('別タブのメモ')])
+
+    await addMemos(user, ['追加したメモ'])
+
+    const saved = JSON.parse(localStorage.getItem('memo-app:memos')).map((memo) => memo.text)
+    expect(saved).toEqual(['追加したメモ', '別タブのメモ'])
+  })
+
+  it('関係のないキーの変更では一覧を読み直さない', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await addMemos(user, ['このタブのメモ'])
+
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'other-app', storageArea: localStorage }))
+    })
+
+    expect(screen.getByRole('listitem')).toHaveTextContent('このタブのメモ')
+  })
+})
+
+describe('ストレージが使えない環境', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('起動でき、操作すると保存できない旨の警告が出る', async () => {
+    const user = userEvent.setup()
+    render(<App storage={null} />)
+
+    await addMemos(user, ['メモ'])
+
+    expect(screen.getByRole('listitem')).toHaveTextContent('メモ')
+    expect(screen.getByRole('alert')).toHaveTextContent('保存できませんでした')
   })
 })
 

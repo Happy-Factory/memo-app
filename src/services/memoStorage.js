@@ -8,6 +8,16 @@ export const BACKUP_KEY = `${STORAGE_KEY}:backup`
 
 const CATEGORY_IDS = new Set(CATEGORIES.map((category) => category.id))
 
+// Cookie を無効にしたブラウザなどでは、localStorage を参照しただけで SecurityError になる。
+// 起動時に画面ごと落ちないよう、使えなければ null を返す（null のときは読み書きせずに続ける）
+export function getDefaultStorage(scope = globalThis) {
+  try {
+    return scope.localStorage ?? null
+  } catch {
+    return null
+  }
+}
+
 // JSON では Date が文字列になるため、保存時は ISO 文字列にして読み込み時に Date へ戻す
 function toStored(memo) {
   return { ...memo, createdAt: memo.createdAt.toISOString() }
@@ -19,8 +29,9 @@ function fromStored(raw) {
   const { id, text, category, createdAt } = raw
   if (typeof id !== 'string' || typeof text !== 'string') return null
   if (!CATEGORY_IDS.has(category)) return null
+  if (typeof createdAt !== 'string') return null
   const date = new Date(createdAt)
-  if (typeof createdAt !== 'string' || Number.isNaN(date.getTime())) return null
+  if (Number.isNaN(date.getTime())) return null
   return { id, text, category, createdAt: date }
 }
 
@@ -34,7 +45,18 @@ function backupRaw(json, storage) {
 }
 
 // 読めなかったデータがあれば元の文字列を BACKUP_KEY に退避する（STORAGE_KEY は書き換えない）
-export function loadMemos(storage = globalThis.localStorage) {
+// 同じ id のメモは React の key や編集・削除の対象が衝突するので、最初の1件だけを残す
+function dropDuplicateIds(memos) {
+  const seen = new Set()
+  return memos.filter((memo) => {
+    if (seen.has(memo.id)) return false
+    seen.add(memo.id)
+    return true
+  })
+}
+
+export function loadMemos(storage = getDefaultStorage()) {
+  if (!storage) return []
   let json
   let parsed
   try {
@@ -53,10 +75,10 @@ export function loadMemos(storage = globalThis.localStorage) {
     return []
   }
 
-  const memos = parsed.map(fromStored).filter(Boolean)
+  const memos = dropDuplicateIds(parsed.map(fromStored).filter(Boolean))
   if (memos.length !== parsed.length) {
     console.warn(
-      `[memoStorage] loadMemos: 形式が不正なメモを ${parsed.length - memos.length} 件読み飛ばしました（元データは ${BACKUP_KEY} に退避）`,
+      `[memoStorage] loadMemos: 形式が不正なメモ・id が重複したメモを ${parsed.length - memos.length} 件読み飛ばしました（元データは ${BACKUP_KEY} に退避）`,
     )
     backupRaw(json, storage)
   }
@@ -64,7 +86,8 @@ export function loadMemos(storage = globalThis.localStorage) {
 }
 
 // 保存に失敗しても（容量超過・プライベートモード等）画面上の操作は続けられるよう、例外は投げずに結果を返す
-export function saveMemos(memos, storage = globalThis.localStorage) {
+export function saveMemos(memos, storage = getDefaultStorage()) {
+  if (!storage) return false
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(memos.map(toStored)))
     return true

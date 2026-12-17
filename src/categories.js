@@ -11,7 +11,7 @@ export const DEFAULT_CATEGORY = CATEGORIES[0].id
 export const FILTER_ALL = 'all'
 
 export function getCategoryLabel(id) {
-  const category = CATEGORIES.find((c) => c.id === id)
+  const category = CATEGORIES.find((category) => category.id === id)
   if (!category) {
     throw new RangeError(`getCategoryLabel: 未知のカテゴリです (${String(id)})`)
   }

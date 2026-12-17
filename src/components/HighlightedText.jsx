@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { findMatches, toSearchTerms } from '../utils/searchText.js'
 
 // 一致範囲 [start, end) の配列を、「一致しない部分」と「一致した部分」の並びに分ける
@@ -27,7 +28,7 @@ function HighlightedText({ text, keyword = '' }) {
         {text.slice(start, end)}
       </mark>
     ) : (
-      <span key={start}>{text.slice(start, end)}</span>
+      <Fragment key={start}>{text.slice(start, end)}</Fragment>
     ),
   )
 }
