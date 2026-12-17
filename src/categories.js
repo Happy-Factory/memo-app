@@ -7,8 +7,8 @@ export const CATEGORIES = [
 
 export const DEFAULT_CATEGORY = CATEGORIES[0].id
 
-// フィルタの「すべて」用。カテゴリ id と衝突しない値にする
-export const ALL_CATEGORIES = 'all'
+// 絞り込みの「すべて」を表す値（カテゴリの一覧ではない）。カテゴリ id と衝突しない値にする
+export const FILTER_ALL = 'all'
 
 export function getCategoryLabel(id) {
   const category = CATEGORIES.find((c) => c.id === id)

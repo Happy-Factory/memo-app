@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { STORAGE_KEY, loadMemos, saveMemos } from '../../src/services/memoStorage.js'
+import { BACKUP_KEY, STORAGE_KEY, loadMemos, saveMemos } from '../../src/services/memoStorage.js'
 
 // Storage と同じ getItem / setItem を持つ最小のフェイク
 function createFakeStorage(initial = {}) {
@@ -79,5 +79,75 @@ describe('memoStorage', () => {
 
     expect(() => saveMemos([memo], storage)).not.toThrow()
     expect(error).toHaveBeenCalled()
+  })
+
+  it('保存に成功すると true、失敗すると false を返す', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const failing = {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('quota exceeded', 'QuotaExceededError')
+      },
+    }
+
+    expect(saveMemos([memo], createFakeStorage())).toBe(true)
+    expect(saveMemos([memo], failing)).toBe(false)
+  })
+})
+
+describe('memoStorage のバックアップ', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('保存データが壊れていれば、元の文字列をバックアップ用キーに退避する', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const storage = createFakeStorage({ [STORAGE_KEY]: '{not json' })
+
+    loadMemos(storage)
+
+    expect(storage.getItem(BACKUP_KEY)).toBe('{not json')
+  })
+
+  it('配列でないデータも退避する', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const storage = createFakeStorage({ [STORAGE_KEY]: '{"id":"a1"}' })
+
+    loadMemos(storage)
+
+    expect(storage.getItem(BACKUP_KEY)).toBe('{"id":"a1"}')
+  })
+
+  it('一部のメモを読み飛ばしたときも、元の文字列を退避する', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const valid = { ...memo, createdAt: memo.createdAt.toISOString() }
+    const raw = JSON.stringify([valid, { ...valid, id: 'b', category: 'unknown' }])
+    const storage = createFakeStorage({ [STORAGE_KEY]: raw })
+
+    loadMemos(storage)
+
+    expect(storage.getItem(BACKUP_KEY)).toBe(raw)
+  })
+
+  it('すべて正しく読めたときは退避しない', () => {
+    const storage = createFakeStorage()
+    saveMemos([memo], storage)
+
+    loadMemos(storage)
+
+    expect(storage.getItem(BACKUP_KEY)).toBeNull()
+  })
+
+  it('退避に失敗しても読み込みは続け、エラーをログに残す', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const storage = {
+      getItem: () => '{not json',
+      setItem: () => {
+        throw new DOMException('quota exceeded', 'QuotaExceededError')
+      },
+    }
+
+    expect(loadMemos(storage)).toEqual([])
+    expect(error).toHaveBeenCalledWith(expect.stringContaining(BACKUP_KEY), expect.anything())
   })
 })

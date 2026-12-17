@@ -5,6 +5,7 @@ import CategoryFilter from '../../src/components/CategoryFilter.jsx'
 import MemoForm from '../../src/components/MemoForm.jsx'
 import MemoItem from '../../src/components/MemoItem.jsx'
 import MemoList from '../../src/components/MemoList.jsx'
+import SearchBar from '../../src/components/SearchBar.jsx'
 
 // 省略可能な props を渡さなくても、描画や操作でエラーにならないことを確かめる
 describe('props を省略したときの振る舞い', () => {
@@ -37,6 +38,21 @@ describe('props を省略したときの振る舞い', () => {
     await user.click(screen.getByRole('button', { name: '仕事' }))
 
     expect(screen.getByRole('button', { name: '仕事' })).toBeInTheDocument()
+  })
+
+  it('SearchBar は value を省略すると空の検索欄を表示する', () => {
+    render(<SearchBar />)
+
+    expect(screen.getByRole('searchbox', { name: 'メモを検索' })).toHaveValue('')
+  })
+
+  it('SearchBar は onChange を省略しても入力でエラーにならない', async () => {
+    const user = userEvent.setup()
+    render(<SearchBar />)
+
+    await user.type(screen.getByRole('searchbox', { name: 'メモを検索' }), '会議')
+
+    expect(screen.getByRole('searchbox', { name: 'メモを検索' })).toBeInTheDocument()
   })
 
   it('MemoItem は onUpdate / onDelete を省略しても保存・削除操作でエラーにならない', async () => {
