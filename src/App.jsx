@@ -3,14 +3,25 @@ import { FILTER_ALL } from './categories.js'
 import CategoryFilter from './components/CategoryFilter.jsx'
 import MemoForm from './components/MemoForm.jsx'
 import MemoList from './components/MemoList.jsx'
+import SearchBar from './components/SearchBar.jsx'
 import { loadMemos, saveMemos } from './services/memoStorage.js'
 import { createId } from './utils/createId.js'
+import { filterMemos } from './utils/filterMemos.js'
+
+// メモ自体はあるのに絞り込みで 0 件のときは、まだ何も無いと誤解させない文言にする
+function getEmptyMessage(category, keyword) {
+  const trimmedKeyword = keyword.trim()
+  if (trimmedKeyword) return `「${trimmedKeyword}」に一致するメモはありません`
+  if (category !== FILTER_ALL) return 'このカテゴリのメモはありません'
+  return 'メモはまだありません'
+}
 
 // storage はテストや別の保存先に差し替えられるよう props で受け取る
 function App({ storage = globalThis.localStorage }) {
   // 遅延初期化：読み込み（JSON.parse）を毎レンダーではなく初回だけにする
   const [memos, setMemos] = useState(() => loadMemos(storage))
   const [selectedCategory, setSelectedCategory] = useState(FILTER_ALL)
+  const [searchKeyword, setSearchKeyword] = useState('')
   const [hasSaveFailed, setHasSaveFailed] = useState(false)
   const loadedMemos = useRef(memos)
 
@@ -37,13 +48,9 @@ function App({ storage = globalThis.localStorage }) {
     setMemos((prev) => prev.filter((memo) => memo.id !== id))
   }
 
-  const isFiltered = selectedCategory !== FILTER_ALL
   // 絞り込み結果は memos から毎回導出する（別 state に持つと追加・削除時に同期漏れが起きるため）
-  const visibleMemos = isFiltered
-    ? memos.filter((memo) => memo.category === selectedCategory)
-    : memos
-  // メモ自体はあるのに絞り込みで 0 件のときは、まだ何も無いと誤解させない文言にする
-  const emptyMessage = isFiltered ? 'このカテゴリのメモはありません' : 'メモはまだありません'
+  const visibleMemos = filterMemos(memos, { category: selectedCategory, keyword: searchKeyword })
+  const emptyMessage = getEmptyMessage(selectedCategory, searchKeyword)
 
   return (
     <main className="app">
@@ -54,6 +61,7 @@ function App({ storage = globalThis.localStorage }) {
         </p>
       )}
       <MemoForm onAdd={addMemo} />
+      <SearchBar value={searchKeyword} onChange={setSearchKeyword} />
       <CategoryFilter selected={selectedCategory} onChange={setSelectedCategory} />
       <MemoList
         memos={visibleMemos}
