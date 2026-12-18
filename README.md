@@ -1,7 +1,7 @@
 # memo-app
 
-[![CI](https://github.com/ftsujikawa/memo-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ftsujikawa/memo-app/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/ftsujikawa/memo-app)](LICENSE)
+[![CI](https://github.com/Happy-Factory/memo-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Happy-Factory/memo-app/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/Happy-Factory/memo-app)](LICENSE)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![Vitest](https://img.shields.io/badge/tested_with-Vitest-6E9F18?logo=vitest&logoColor=white)
