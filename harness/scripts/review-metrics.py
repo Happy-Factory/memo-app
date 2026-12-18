@@ -1,49 +1,73 @@
+"""直近30日にマージされたPRから、レビューの状況を集計して表示する。"""
+
 import os
-import json
-from datetime import datetime, timedelta
-from github import Github
+from datetime import datetime, timedelta, timezone
 
-token = os.environ['GITHUB_TOKEN']
-g = Github(token)
-repo = g.get_repo("Happy-Factory/memo-app")
+from github import Auth, Github
+from github.PullRequest import PullRequest
 
-since = datetime.now(timezone.utc) - timedelta(days=30)
-pulls = repo.get_pulls(state='closed', sort='updated', direction='desc')
+REPOSITORY = "Happy-Factory/memo-app"
+PERIOD_DAYS = 30
 
-metrics = []
-for pr in pulls:
-    if pr.merged_at and pr.merged_at > since:
-        reviews = pr.get_reviews()
-        first_review = next(
-            (r for r in reviews if r.state != 'COMMENTED'),
-            None
-        )
-        time_to_first_review = None
-        if first_review:
-            delta = first_review.submitted_at - pr.created_at
-            time_to_first_review = delta.total_seconds() / 3600
 
-            comments = pr.get_review_comments().totalCount
-            
-            metrics.append({
-                'pr_numer': pr.number,
-                'title': pr.title,
-                'time_to_first_review_hours': time_to_first_review,
-                'time_to_merge_hours': (
-                    pr.merged_at - pr.created_at
-                ).total_seconds() / 3600,
-                'comment_count': comments,
-                'changed_files': pr.changed_files,
-                'additions': pr.additions,
-                'deletions': pr.deletions,
-            })
+def hours_between(start: datetime, end: datetime) -> float:
+    return (end - start).total_seconds() / 3600
 
-avg_first_review = sum(
-    m['time_to_first_review_houre']
-    for m in metrics
-    if m['time_to_first_review_hours']
-) / len(metrics)
 
-print(f"初回レビューまでの平均時間：{avg_first_review:.1f}時間")
-print(f"PRあたりの平均コメント数：{sum(m['comment_count'] for m in metrics) / len(metrics):.1f}件")
-    
+def collect_metrics(pr: PullRequest) -> dict:
+    # コメントだけのレビューは数えず、ApproveかRequest Changesが付いた時点を初回とする
+    first_review = next(
+        (r for r in pr.get_reviews() if r.state != "COMMENTED"),
+        None,
+    )
+    return {
+        "pr_number": pr.number,
+        "title": pr.title,
+        "time_to_first_review_hours": (
+            hours_between(pr.created_at, first_review.submitted_at)
+            if first_review
+            else None
+        ),
+        "time_to_merge_hours": hours_between(pr.created_at, pr.merged_at),
+        "comment_count": pr.get_review_comments().totalCount,
+        "changed_files": pr.changed_files,
+        "additions": pr.additions,
+        "deletions": pr.deletions,
+    }
+
+
+def main() -> None:
+    github = Github(auth=Auth.Token(os.environ["GITHUB_TOKEN"]))
+    repo = github.get_repo(REPOSITORY)
+    since = datetime.now(timezone.utc) - timedelta(days=PERIOD_DAYS)
+
+    metrics = []
+    for pr in repo.get_pulls(state="closed", sort="updated", direction="desc"):
+        # 更新日の新しい順なので、期間より古いPRが出たら残りは調べなくてよい
+        if pr.updated_at < since:
+            break
+        if pr.merged_at and pr.merged_at > since:
+            metrics.append(collect_metrics(pr))
+
+    print(f"対象のPR：{len(metrics)}件（直近{PERIOD_DAYS}日にマージ）")
+    if not metrics:
+        return
+
+    # レビューのないPRを0時間と数えると平均が短く出るため、平均の対象から除く
+    review_hours = [
+        m["time_to_first_review_hours"]
+        for m in metrics
+        if m["time_to_first_review_hours"] is not None
+    ]
+    if review_hours:
+        average = sum(review_hours) / len(review_hours)
+        print(f"初回レビューまでの平均時間：{average:.1f}時間（{len(review_hours)}件）")
+    else:
+        print("初回レビューまでの平均時間：レビューされたPRなし")
+
+    average_comments = sum(m["comment_count"] for m in metrics) / len(metrics)
+    print(f"PRあたりの平均コメント数：{average_comments:.1f}件")
+
+
+if __name__ == "__main__":
+    main()
