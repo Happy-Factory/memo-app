@@ -1,7 +1,7 @@
 """直近30日にマージされたPRから、レビューの状況を集計して表示する。"""
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from github import Auth, Github
 from github.PullRequest import PullRequest
@@ -28,7 +28,9 @@ def collect_metrics(pr: PullRequest) -> dict:
             if first_review
             else None
         ),
-        "time_to_merge_hours": hours_between(pr.created_at, pr.merged_at),
+        "time_to_merge_hours": (
+            hours_between(pr.created_at, pr.merged_at) if pr.merged_at else None
+        ),
         "comment_count": pr.get_review_comments().totalCount,
         "changed_files": pr.changed_files,
         "additions": pr.additions,
@@ -39,12 +41,12 @@ def collect_metrics(pr: PullRequest) -> dict:
 def main() -> None:
     github = Github(auth=Auth.Token(os.environ["GITHUB_TOKEN"]))
     repo = github.get_repo(REPOSITORY)
-    since = datetime.now(timezone.utc) - timedelta(days=PERIOD_DAYS)
+    since = datetime.now(UTC) - timedelta(days=PERIOD_DAYS)
 
     metrics = []
     for pr in repo.get_pulls(state="closed", sort="updated", direction="desc"):
         # 更新日の新しい順なので、期間より古いPRが出たら残りは調べなくてよい
-        if pr.updated_at < since:
+        if pr.updated_at and pr.updated_at < since:
             break
         if pr.merged_at and pr.merged_at > since:
             metrics.append(collect_metrics(pr))
