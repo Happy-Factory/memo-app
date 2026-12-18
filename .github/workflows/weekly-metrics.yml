@@ -1,0 +1,13 @@
+name: Weekly Review Metrics
+on:
+    schedule:
+        - cron: '0 9 * * 1'
+
+jobs:
+    metrics:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - run: pip install PyGithub
+        env:
+            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
