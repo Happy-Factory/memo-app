@@ -62,6 +62,16 @@ memo-app/
 └── tests/               # テスト（Vitest）
 ```
 
+## ラベルの強制力マトリクス
+|ラベル|修正必須？|PRブロック|
+|-----|--------|---------|
+|issue|○|○|
+|suggestion|×|×|
+|nitpick|×|×|
+|question|△(回答必須)|△|
+|praise|ー|ー|
+|thought|×|×|
+
 ## ライセンス
 
 [MIT License](LICENSE)

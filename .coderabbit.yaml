@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: ja
+
+reviews:
+  profile: chill
+
+  auto_review:
+    enabled: true
+    drafts: false # Draft PRはレビューしない
+
+  # 修正必須の指摘があれば Request Changes、解消されれば自動で Approve する
+  auto_approvals:
+    enabled: true
+
+  path_filters:
+    - "!**/node_modules/**"
+    - "!**/dist/**"
+    - "!**/coverage/**"
+    - "!**/package-lock.json"
+
+  path_instructions:
+    - path: "**"
+      instructions: |
+        React 19 + Vite + JavaScript（TypeScript不使用）のメモ管理アプリ。サーバーやDBはなく、データはlocalStorageに保存する。
+        設計とコーディング規約は CLAUDE.md と docs/coding-style.md に従う。AGENTS.md と食い違う場合は CLAUDE.md を優先する。
+        TypeScript、ORM、Repository層、Controller層の導入を前提とした指摘はしない。
+
+        コメントには次のラベルを付ける:
+        - issue: 修正必須
+        - suggestion: 改善提案（任意）
+        - nitpick: 些細な改善（任意）
+        - question: 質問
+        - praise: 良い実装への称賛
+
+    - path: "src/**/*.{js,jsx}"
+      instructions: |
+        - console.log とグローバル変数を残さない。
+        - 変数名・関数名はキャメルケースにする。
+        - state や引数の配列・オブジェクトを直接変更せず、新しい値を作る。
+
+    - path: "src/App.jsx"
+      instructions: |
+        - 状態はここで一元管理し、メモの更新は addMemo / updateMemo / deleteMemo に集約する。
+        - 表示用の配列は state に持たず、filterMemos で毎回導出する。
+        - 編集しても createdAt は更新しない。
+        - ストレージと同じ内容は保存しない（起動直後と、別タブの変更を取り込んだ直後）。
+
+    - path: "src/components/**"
+      instructions: |
+        - 関数コンポーネントで書く。
+        - メモのデータを直接更新せず、onAdd / onUpdate / onDelete / onEditingChange を呼ぶ。
+        - 値を親が持つ入力部品の props は value / onChange にそろえる。
+        - ラベル、role、キーボード操作などのアクセシビリティを確認する。
+
+    - path: "src/services/**"
+      instructions: |
+        - localStorage の読み書きはここに集約する。
+        - localStorage が使えない場合、データが壊れている場合、保存に失敗した場合を扱う。
+        - 読めなかったデータは破棄せず、元の文字列のままバックアップキーに退避する。
+        - saveMemos は成否を boolean で返す。
+
+    - path: "src/utils/**"
+      instructions: |
+        - 汎用的な処理を置く。localStorage や React の状態に依存させない。
+        - キーワードの一致判定は searchText.js に集約し、絞り込みとハイライトで同じ基準を使う。
+
+    - path: "src/**/*.css"
+      instructions: |
+        - クラス名はハイフン区切りにする。
+
+    - path: "tests/**"
+      instructions: |
+        - Vitest + React Testing Library。Arrange-Act-Assert の構成にする。
+        - describe / it / expect / vi は vitest から import する（globals は無効）。
+        - 日時を固定するときは vi.useFakeTimers({ toFake: ['Date'] }) を使う。
+        - 既存のテストを削除していないか確認する。
+        - モックは最小限にする。テスト名は日本語でよい。
+
+chat:
+  auto_reply: true
