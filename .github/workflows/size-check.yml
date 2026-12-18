@@ -4,36 +4,70 @@ on:
   pull_request:
 
 permissions:
-  pull-requests: read
+  pull-requests: write # コメントの投稿に必要
 
 jobs:
   size:
     name: PRの変更行数を確認
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # PRの差分を正しく取得するために必要
       - uses: actions/github-script@v7
         with:
           script: |
-            const { data: files } = await github.rest.pulls.listFiles({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: context.payload.pull_request.number,
+            const MAX_CHANGES = 300;
+            // 自動生成されるファイルは、レビューの負担にならないため数えない
+            const IGNORED_FILES = ['package-lock.json'];
+            // 投稿済みのコメントを見つけるための目印（画面には表示されない）
+            const MARKER = '<!-- pr-size-check -->';
+
+            const { owner, repo } = context.repo;
+            const pullRequest = context.payload.pull_request;
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number: pullRequest.number, per_page: 100,
             });
+            const changes = files
+              .filter((file) => !IGNORED_FILES.includes(file.filename))
+              .reduce((total, file) => total + file.changes, 0);
+            const isTooLarge = changes > MAX_CHANGES;
+            core.info(`変更は${changes}行です（目標は${MAX_CHANGES}行以下）`);
 
-            const changes = files.reduce((acc, f) =>
-              acc + f.additions + f.deletions, 0);
+            // フォークとDependabotのPRには書き込み権限が渡らないため、ログに残すだけにする
+            const isFork = pullRequest.head.repo?.full_name !== `${owner}/${repo}`;
+            if (isFork || context.actor === 'dependabot[bot]') {
+              if (isTooLarge) core.warning(`PRサイズが大きいです（${changes}行）`);
+              return;
+            }
 
-            if (changes > 300) {
-              await github.rest.issues.create({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.payload.pull_request,
-                body: '⚠︎**PRサイズが大きいです（${changes}f;）**\n\n' +
-                  '300行以下を目標にしています。\n' +
-                  '分割できる場合は別PRに分けることを検討してください。\n\n' +
-                  '分割できない理由があれば、PRの説明に記載してください。'
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: pullRequest.number, per_page: 100,
+            });
+            const existing = comments.find(
+              (comment) => comment.user?.type === 'Bot' && comment.body?.startsWith(MARKER)
+            );
+
+            if (!isTooLarge) {
+              if (existing) {
+                await github.rest.issues.deleteComment({ owner, repo, comment_id: existing.id });
+              }
+              return;
+            }
+
+            const body = [
+              MARKER,
+              `⚠️ **PRサイズが大きいです（${changes}行）**`,
+              '',
+              `${MAX_CHANGES}行以下を目標にしています。`,
+              '分割できる場合は別PRに分けることを検討してください。',
+              '',
+              '分割できない理由があれば、PRの説明に記載してください。',
+            ].join('\n');
+
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: pullRequest.number, body,
               });
             }
