@@ -1,0 +1,20 @@
+{
+    "$schema": "https://biomajs.dev/schema/1.9.0/schema.json",
+    "formatter": {
+        "enabled": true,
+        "indentStyle": "space",
+        "indentWidth": 2
+    },
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "recommanded": true,
+            "suspicions": {
+                "noExplicitAny": "error"
+            }
+        }
+    },
+    "organizeImports": {
+        "enable": true
+    }
+}
