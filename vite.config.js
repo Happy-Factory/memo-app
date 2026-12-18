@@ -7,5 +7,11 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './tests/setup.js',
+    // `npm test -- --coverage` のときだけ使われる。下回るとテストが失敗する
+    coverage: {
+      include: ['src/**/*.{js,jsx}'],
+      reporter: ['text'],
+      thresholds: { lines: 80 },
+    },
   },
 })

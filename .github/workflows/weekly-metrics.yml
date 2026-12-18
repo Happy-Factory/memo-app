@@ -1,0 +1,30 @@
+name: Weekly Review Metrics
+
+on:
+  schedule:
+    - cron: '0 9 * * 1' # 毎週月曜 9:00 UTC（日本時間 18:00）
+  workflow_dispatch: # 手動でも実行できるようにする
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  metrics:
+    name: レビューの状況を集計
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - run: pip install "PyGithub>=2,<3"
+
+      - name: 集計結果をログと実行結果の画面に表示
+        run: python harness/scripts/review-metrics.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # パイプの途中で失敗しても検知できるよう、pipefail を有効にする
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
