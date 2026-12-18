@@ -1,0 +1,26 @@
+name: Quality Gate
+
+# lint・テスト・ビルドは ci.yml で確認するため、ここではカバレッジだけを見る
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: カバレッジを確認
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+
+      - run: npm ci
+      # 基準値（行カバレッジ80%）は vite.config.js の coverage.thresholds で決める
+      - run: npm test -- --coverage

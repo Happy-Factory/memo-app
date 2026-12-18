@@ -1,0 +1,67 @@
+name: Review Gate
+
+# スレッドを「解決済み」にしただけでは起動しない（対応するイベントがActionsにない）。
+# その場合は、失敗したジョブを手動で再実行する。
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, review_requested]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  check-unresolved-issues:
+    name: 未解決の issue コメントを確認
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            // 解決済みかどうかはREST APIでは取得できないため、GraphQLを使う
+            const query = `
+              query ($owner: String!, $repo: String!, $number: Int!, $cursor: String) {
+                repository(owner: $owner, name: $repo) {
+                  pullRequest(number: $number) {
+                    reviewThreads(first: 100, after: $cursor) {
+                      pageInfo { hasNextPage endCursor }
+                      nodes {
+                        isResolved
+                        comments(first: 1) { nodes { body url } }
+                      }
+                    }
+                  }
+                }
+              }`;
+
+            // 「issue:」で始まる行を探す（**issue:** や issue (security): も含む）
+            const issueLabel = /^[^\p{L}\p{N}\n]*issue\s*(\([^)\n]*\))?[\s*_`]*[:：]/imu;
+
+            const unresolvedUrls = [];
+            let cursor = null;
+            do {
+              const { repository } = await github.graphql(query, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                number: context.payload.pull_request.number,
+                cursor,
+              });
+              const { nodes, pageInfo } = repository.pullRequest.reviewThreads;
+              for (const { isResolved, comments } of nodes) {
+                const [firstComment] = comments.nodes;
+                if (!isResolved && firstComment && issueLabel.test(firstComment.body)) {
+                  unresolvedUrls.push(firstComment.url);
+                }
+              }
+              cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
+            } while (cursor);
+
+            if (unresolvedUrls.length > 0) {
+              core.setFailed(
+                `${unresolvedUrls.length}件の issue: コメントが未解決です\n${unresolvedUrls.join('\n')}`
+              );
+            } else {
+              core.info('未解決の issue: コメントはありません');
+            }
